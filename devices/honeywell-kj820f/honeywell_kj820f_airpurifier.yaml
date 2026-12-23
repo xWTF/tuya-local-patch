@@ -1,0 +1,114 @@
+# Honeywell KJ820F. The product ID and full model suffix are unknown.
+# Each mode switch writes only its own DP. Firmware handles any interlocks.
+# DP 2 is mapped to PM2.5. Filter units and scaling are unconfirmed.
+name: Air purifier
+entities:
+  - entity: fan
+    translation_key: power
+    dps:
+      - id: 1
+        type: boolean
+        name: switch
+      - id: 4
+        type: string
+        name: speed
+        mapping:
+          - dps_val: "1"
+            value: 11
+          - dps_val: "2"
+            value: 22
+          - dps_val: "3"
+            value: 33
+          - dps_val: "4"
+            value: 44
+          - dps_val: "5"
+            value: 56
+          - dps_val: "6"
+            value: 67
+          - dps_val: "7"
+            value: 78
+          - dps_val: "8"
+            value: 89
+          - dps_val: "9"
+            value: 100
+  - entity: select
+    translation_key: fan_speed
+    dps:
+      - id: 4
+        type: string
+        name: option
+        mapping:
+          - dps_val: "1"
+            value: "1"
+          - dps_val: "2"
+            value: "2"
+          - dps_val: "3"
+            value: "3"
+          - dps_val: "4"
+            value: "4"
+          - dps_val: "5"
+            value: "5"
+          - dps_val: "6"
+            value: "6"
+          - dps_val: "7"
+            value: "7"
+          - dps_val: "8"
+            value: "8"
+          - dps_val: "9"
+            value: "9"
+  - entity: switch
+    translation_key: silent_mode
+    dps:
+      - id: 101
+        type: boolean
+        name: switch
+  - entity: switch
+    translation_key: rapid_mode
+    dps:
+      - id: 103
+        type: boolean
+        name: switch
+  - entity: switch
+    translation_key: sleep
+    dps:
+      - id: 104
+        type: boolean
+        name: switch
+  - entity: switch
+    translation_key: automatic_mode
+    dps:
+      - id: 105
+        type: boolean
+        name: switch
+  - entity: sensor
+    translation_key: composite_filter_remaining
+    translation_placeholders:
+      filter: HiSiv
+    dps:
+      - id: 5
+        type: integer
+        name: sensor
+  - entity: sensor
+    translation_key: prefilter_remaining
+    dps:
+      - id: 102
+        type: integer
+        name: sensor
+  - entity: sensor
+    class: pm25
+    icon: mdi:blur
+    dps:
+      - id: 2
+        type: integer
+        name: sensor
+        unit: ugm3
+        class: measurement
+  # Suspected fault code. Report the raw integer without decoding any bits.
+  - entity: sensor
+    translation_key: fault_code
+    category: diagnostic
+    dps:
+      - id: 22
+        type: integer
+        name: sensor
+        readonly: true

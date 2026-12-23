@@ -1,0 +1,116 @@
+{
+  "options": {
+    "step": {
+      "user": {
+        "data": {
+          "change_type": "修改设备类型"
+        }
+      },
+      "select_type": {
+        "title": "修改设备类型",
+        "description": "选择匹配的设备类型。保存后将移除新类型不再提供的旧实体。引用这些实体的自动化可能需要更新。设备连接参数将保留。",
+        "data": {
+          "type": "设备类型"
+        }
+      }
+    },
+    "error": {
+      "invalid_type": "该设备类型已不可用，请选择其他类型。",
+      "unload_failed": "无法卸载当前设备，类型修改尚未保存。请重启 Home Assistant 后重试。"
+    },
+    "abort": {
+      "type_setup_failed": "新类型加载失败。请检查当前设备类型和连接后重试。"
+    }
+  },
+  "entity": {
+    "button": {
+      "reset_working_time": {
+        "name": "重置工作时间"
+      }
+    },
+    "fan": {
+      "power": {
+        "name": "电源"
+      }
+    },
+    "switch": {
+      "silent_mode": {
+        "name": "静音"
+      },
+      "rapid_mode": {
+        "name": "快速"
+      },
+      "automatic_mode": {
+        "name": "自动"
+      },
+      "constant_humidity": {
+        "name": "恒湿"
+      }
+    },
+    "sensor": {
+      "composite_filter_remaining": {
+        "name": "{filter} 复合滤网剩余量"
+      },
+      "prefilter_remaining": {
+        "name": "初效滤网剩余量"
+      },
+      "unconfirmed_dp_x": {
+        "name": "DP {x}（待确认）"
+      },
+      "fault_code": {
+        "name": "故障代码"
+      },
+      "working_time": {
+        "name": "工作时间"
+      }
+    },
+    "select": {
+      "fan_speed": {
+        "name": "风速",
+        "state": {
+          "1": "1 档",
+          "2": "2 档",
+          "3": "3 档",
+          "4": "4 档",
+          "5": "5 档",
+          "6": "6 档",
+          "7": "7 档",
+          "8": "8 档",
+          "9": "9 档"
+        }
+      }
+    },
+    "binary_sensor": {
+      "unconfirmed_dp_x": {
+        "name": "DP {x}（待确认）"
+      },
+      "water_shortage": {
+        "name": "缺水",
+        "state": {
+          "off": "正常",
+          "on": "已触发"
+        }
+      },
+      "tip_over_protection": {
+        "name": "倾倒保护",
+        "state": {
+          "off": "正常",
+          "on": "已触发"
+        }
+      }
+    },
+    "humidifier": {
+      "mist_level": {
+        "state_attributes": {
+          "mode": {
+            "state": {
+              "1": "雾量 1 档",
+              "2": "雾量 2 档",
+              "3": "雾量 3 档"
+            }
+          }
+        }
+      }
+    }
+  }
+}

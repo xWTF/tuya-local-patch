@@ -1,0 +1,243 @@
+diff --git a/custom_components/tuya_local/__init__.py b/custom_components/tuya_local/__init__.py
+index 1d99e3a..ff4fea7 100644
+--- a/custom_components/tuya_local/__init__.py
++++ b/custom_components/tuya_local/__init__.py
+@@ -14,6 +14,9 @@ from homeassistant.config_entries import ConfigEntry
+ from homeassistant.const import CONF_HOST
+ from homeassistant.core import HomeAssistant, callback
+ from homeassistant.exceptions import ConfigEntryNotReady
++from homeassistant.helpers.device_registry import (
++    async_entries_for_config_entry as devices_for_entry,
++)
+ from homeassistant.helpers.device_registry import async_get as async_get_device_registry
+ from homeassistant.helpers.entity_registry import async_get as async_get_entity_registry
+ from homeassistant.helpers.entity_registry import async_migrate_entries
+@@ -66,6 +69,18 @@ def replace_unique_ids(entity_entry, device_id, conf_file, replacements):
+                 }
+ 
+ 
++def find_entry_device(registry, entry, device_id):
++    """Look up a device only within the owning entry on HA 2026.11 and 12."""
++    return next(
++        (
++            d
++            for d in devices_for_entry(registry, entry.entry_id)
++            if (DOMAIN, device_id) in d.identifiers
++        ),
++        None,
++    )
++
++
+ def get_device_unique_id(entry: ConfigEntry):
+     """Get the unique id for the device from the config entry."""
+     return (
+@@ -938,7 +953,7 @@ async def async_migrate_entry(hass, entry: ConfigEntry):
+             )
+             # ensure the device entry itself is updated to the new ID
+             dr = async_get_device_registry(hass)
+-            device_entry = dr.async_get_device(identifiers={(DOMAIN, old_device_id)})
++            device_entry = find_entry_device(dr, entry, old_device_id)
+             if device_entry:
+                 dr.async_update_device(
+                     device_entry.id,
+@@ -1091,7 +1106,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
+     await hass.config_entries.async_forward_entry_setups(entry, entities)
+     await async_setup_services(hass, entities)
+ 
+-    entry.add_update_listener(async_update_entry)
++    entry.async_on_unload(entry.add_update_listener(async_update_entry))
+ 
+     return True
+ 
+@@ -1119,8 +1134,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
+         if e.config_id in data:
+             entities[e.entity] = True
+ 
+-    for e in entities:
+-        await hass.config_entries.async_forward_entry_unload(entry, e)
++    if not await hass.config_entries.async_unload_platforms(entry, list(entities)):
++        return False
+ 
+     await async_delete_device(hass, config)
+     domain_data.pop(device_id, None)
+diff --git a/custom_components/tuya_local/config_flow.py b/custom_components/tuya_local/config_flow.py
+index e5da32c..30edced 100644
+--- a/custom_components/tuya_local/config_flow.py
++++ b/custom_components/tuya_local/config_flow.py
+@@ -13,6 +13,8 @@ from homeassistant.config_entries import (
+ from homeassistant.const import CONF_HOST, CONF_NAME
+ from homeassistant.core import HomeAssistant, callback
+ from homeassistant.data_entry_flow import FlowResult
++from homeassistant.helpers import device_registry as dr
++from homeassistant.helpers import entity_registry as er
+ from homeassistant.helpers.selector import (
+     QrCodeSelector,
+     QrCodeSelectorConfig,
+@@ -23,7 +25,7 @@ from homeassistant.helpers.selector import (
+     SelectSelectorMode,
+ )
+ 
+-from . import DOMAIN
++from . import DOMAIN, find_entry_device
+ from .cloud import Cloud
+ from .const import (
+     API_PROTOCOL_VERSIONS,
+@@ -611,7 +613,9 @@ class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
+ class OptionsFlowHandler(OptionsFlow):
+     def __init__(self):
+         """Initialize options flow."""
+-        pass
++        self.device = None
++        self._pending_options = {}
++        self._type_choices = {}
+ 
+     async def async_step_init(self, user_input=None):
+         return await self.async_step_user(user_input)
+@@ -622,13 +626,24 @@ class OptionsFlowHandler(OptionsFlow):
+         config = {**self.config_entry.data, **self.config_entry.options}
+ 
+         if user_input is not None:
++            user_input = dict(user_input)
++            change_type = user_input.pop("change_type", False)
+             proto = user_input.get(CONF_PROTOCOL_VERSION)
+             if proto != "auto":
+                 user_input[CONF_PROTOCOL_VERSION] = float(proto)
+             config = {**config, **user_input}
+             device = await async_test_connection(config, self.hass)
+             if device:
+-                return self.async_create_entry(title="", data=user_input)
++                if change_type:
++                    self.device = device
++                    self._pending_options = {
++                        **self.config_entry.options,
++                        **user_input,
++                    }
++                    return await self.async_step_select_type()
++                return self.async_create_entry(
++                    title="", data={**self.config_entry.options, **user_input}
++                )
+             else:
+                 errors["base"] = "connection"
+ 
+@@ -645,6 +660,7 @@ class OptionsFlowHandler(OptionsFlow):
+             vol.Required(
+                 CONF_POLL_ONLY, default=config.get(CONF_POLL_ONLY, False)
+             ): bool,
++            vol.Optional("change_type", default=False): bool,
+         }
+         cfg = await self.hass.async_add_executor_job(
+             get_config,
+@@ -660,6 +676,113 @@ class OptionsFlowHandler(OptionsFlow):
+             errors=errors,
+         )
+ 
++    async def async_step_select_type(self, user_input=None):
++        """Choose a matching profile without changing the saved entry yet."""
++        errors = {}
++        current_type = self.config_entry.data[CONF_TYPE]
++        if not self._type_choices:
++            matches = list(await self.device.async_possible_types())
++            matches.sort(
++                key=lambda cfg: cfg.match_quality(
++                    self.device._get_cached_state(), self.device._product_ids
++                ),
++                reverse=True,
++            )
++            self._type_choices = {cfg.config_type: cfg for cfg in matches}
++            # Some DPs may be absent in a status response. Keeping the current
++            # profile must remain possible and must not remove any entities.
++            if current_type not in self._type_choices:
++                cfg = await self.hass.async_add_executor_job(get_config, current_type)
++                if cfg is not None:
++                    self._type_choices[current_type] = cfg
++
++        if user_input is not None:
++            selected = user_input[CONF_TYPE]
++            if selected not in self._type_choices:
++                errors[CONF_TYPE] = "invalid_type"
++            elif selected == current_type:
++                return self.async_create_entry(title="", data=self._pending_options)
++            else:
++                # The profile might have been removed while the form was open.
++                cfg = await self.hass.async_add_executor_job(get_config, selected)
++                if cfg is None:
++                    errors[CONF_TYPE] = "invalid_type"
++                elif not await self.hass.config_entries.async_unload(
++                    self.config_entry.entry_id
++                ):
++                    errors["base"] = "unload_failed"
++                elif await self._async_change_type(cfg):
++                    return self.async_create_entry(title="", data=self._pending_options)
++                else:
++                    return self.async_abort(reason="type_setup_failed")
++
++        return self.async_show_form(
++            step_id="select_type",
++            data_schema=vol.Schema(
++                {
++                    vol.Required(CONF_TYPE, default=current_type): SelectSelector(
++                        SelectSelectorConfig(
++                            options=[
++                                SelectOptionDict(value=key, label=f"{cfg.name} ({key})")
++                                for key, cfg in self._type_choices.items()
++                            ]
++                        )
++                    )
++                }
++            ),
++            errors=errors,
++        )
++
++    async def _async_change_type(self, cfg):
++        """Rebuild a profile after the old platforms have been unloaded."""
++        entry = self.config_entry
++        device_id = get_device_id(entry.data)
++        old_data, old_options = dict(entry.data), dict(entry.options)
++        new_data = {**entry.data, CONF_TYPE: cfg.config_type}
++        # Do not carry the previous profile's model into the new profile.
++        for key in (CONF_MANUFACTURER, CONF_MODEL):
++            new_data.pop(key, None)
++            self._pending_options.pop(key, None)
++        self._pending_options.pop(CONF_TYPE, None)
++        products = cfg.product_display_entries(self.device._product_ids)
++        if len(products) == 1:
++            manufacturer, model = products[0]
++            if manufacturer:
++                new_data[CONF_MANUFACTURER] = manufacturer
++            if model:
++                new_data[CONF_MODEL] = model
++
++        entries = self.hass.config_entries
++        entries.async_update_entry(entry, data=new_data, options=self._pending_options)
++        if not await entries.async_setup(entry.entry_id):
++            # Preserve the old registry entries and cancel any pending setup retry.
++            if await entries.async_unload(entry.entry_id):
++                entries.async_update_entry(entry, data=old_data, options=old_options)
++                await entries.async_setup(entry.entry_id)
++            return False
++
++        expected = {
++            (entity.entity, entity.unique_id(device_id))
++            for entity in cfg.all_entities()
++        }
++        registry = er.async_get(self.hass)
++        for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
++            if (
++                entity.platform == DOMAIN
++                and (entity.domain, entity.unique_id) not in expected
++            ):
++                registry.async_remove(entity.entity_id)
++
++        devices = dr.async_get(self.hass)
++        device_entry = find_entry_device(devices, entry, device_id)
++        if device_entry is not None:
++            devices.async_update_device(
++                device_entry.id,
++                manufacturer=new_data.get(CONF_MANUFACTURER, "Tuya"),
++                model=new_data.get(CONF_MODEL),
++            )
++        return True
++
+ 
+ def create_test_device(hass: HomeAssistant, config: dict):
+     """Set up a tuya device based on passed in config."""

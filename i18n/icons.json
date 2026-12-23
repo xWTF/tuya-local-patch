@@ -1,0 +1,80 @@
+{
+  "entity": {
+    "button": {
+      "reset_working_time": {
+        "default": "mdi:timer-refresh-outline"
+      }
+    },
+    "fan": {
+      "power": {
+        "default": "mdi:power"
+      }
+    },
+    "switch": {
+      "silent_mode": {
+        "default": "mdi:volume-mute"
+      },
+      "rapid_mode": {
+        "default": "mdi:weather-hurricane"
+      },
+      "automatic_mode": {
+        "default": "mdi:fan-auto"
+      },
+      "constant_humidity": {
+        "default": "mdi:water-percent"
+      }
+    },
+    "sensor": {
+      "composite_filter_remaining": {
+        "default": "mdi:air-filter"
+      },
+      "prefilter_remaining": {
+        "default": "mdi:air-filter"
+      },
+      "unconfirmed_dp_x": {
+        "default": "mdi:help-circle-outline"
+      },
+      "fault_code": {
+        "default": "mdi:numeric"
+      },
+      "working_time": {
+        "default": "mdi:timer-sand"
+      }
+    },
+    "select": {
+      "fan_speed": {
+        "default": "mdi:fan"
+      }
+    },
+    "binary_sensor": {
+      "unconfirmed_dp_x": {
+        "default": "mdi:help-circle-outline"
+      },
+      "water_shortage": {
+        "default": "mdi:water-outline",
+        "state": {
+          "on": "mdi:water-alert-outline"
+        }
+      },
+      "tip_over_protection": {
+        "default": "mdi:shield-check-outline",
+        "state": {
+          "on": "mdi:shield-alert-outline"
+        }
+      }
+    },
+    "humidifier": {
+      "mist_level": {
+        "state_attributes": {
+          "mode": {
+            "state": {
+              "1": "mdi:numeric-1-circle-outline",
+              "2": "mdi:numeric-2-circle-outline",
+              "3": "mdi:numeric-3-circle-outline"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "options": {
+    "step": {
+      "user": {
+        "data": {
+          "change_type": "Change device type"
+        }
+      },
+      "select_type": {
+        "title": "Change device type",
+        "description": "Choose a matching type. Connection details are retained. Once the new type loads, entities it no longer provides are removed. Check automations that use them.",
+        "data": {
+          "type": "Device type"
+        }
+      }
+    },
+    "error": {
+      "invalid_type": "This device type is no longer available. Choose another type.",
+      "unload_failed": "Unable to unload the current device. No type changes were saved. Try again after restarting Home Assistant."
+    },
+    "abort": {
+      "type_setup_failed": "Failed to load the new type. Check the current type and connection before retrying."
+    }
+  },
+  "entity": {
+    "button": {
+      "reset_working_time": {
+        "name": "Reset working time"
+      }
+    },
+    "fan": {
+      "power": {
+        "name": "Power"
+      }
+    },
+    "switch": {
+      "silent_mode": {
+        "name": "Silent"
+      },
+      "rapid_mode": {
+        "name": "Rapid"
+      },
+      "automatic_mode": {
+        "name": "Automatic"
+      },
+      "constant_humidity": {
+        "name": "Constant humidity"
+      }
+    },
+    "sensor": {
+      "composite_filter_remaining": {
+        "name": "{filter} composite filter remaining"
+      },
+      "prefilter_remaining": {
+        "name": "Prefilter remaining"
+      },
+      "unconfirmed_dp_x": {
+        "name": "DP {x} (unconfirmed)"
+      },
+      "fault_code": {
+        "name": "Fault code"
+      },
+      "working_time": {
+        "name": "Working time"
+      }
+    },
+    "select": {
+      "fan_speed": {
+        "name": "Fan speed",
+        "state": {
+          "1": "Speed 1",
+          "2": "Speed 2",
+          "3": "Speed 3",
+          "4": "Speed 4",
+          "5": "Speed 5",
+          "6": "Speed 6",
+          "7": "Speed 7",
+          "8": "Speed 8",
+          "9": "Speed 9"
+        }
+      }
+    },
+    "binary_sensor": {
+      "unconfirmed_dp_x": {
+        "name": "DP {x} (unconfirmed)"
+      },
+      "water_shortage": {
+        "name": "Water shortage",
+        "state": {
+          "off": "Normal",
+          "on": "Detected"
+        }
+      },
+      "tip_over_protection": {
+        "name": "Tip-over protection",
+        "state": {
+          "off": "Normal",
+          "on": "Detected"
+        }
+      }
+    },
+    "humidifier": {
+      "mist_level": {
+        "state_attributes": {
+          "mode": {
+            "state": {
+              "1": "Mist level 1",
+              "2": "Mist level 2",
+              "3": "Mist level 3"
+            }
+          }
+        }
+      }
+    }
+  }
+}
